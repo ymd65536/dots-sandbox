@@ -21,3 +21,5 @@ jobs:
 
       - name: Check AWS identity
         run: aws sts get-caller-identity
+      - name: Amazon S3 ls
+        run: aws s3 ls
