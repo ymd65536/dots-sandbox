@@ -1,0 +1,26 @@
+name: Run CodeBuild
+
+on:
+  workflow_dispatch:
+
+permissions:
+  id-token: write
+  contents: read
+
+jobs:
+  execute:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v6.3.2
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Start CodeBuild
+        run: |
+          aws codebuild start-build \
+            --project-name dots-sandbox \
+            --query 'build.{id:id,status:buildStatus}' \
+            --output json
