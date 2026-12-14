@@ -10,6 +10,7 @@ permissions:
 jobs:
   execute:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Configure AWS credentials
@@ -19,8 +20,37 @@ jobs:
           aws-region: ${{ vars.AWS_REGION }}
 
       - name: Start CodeBuild
+        id: codebuild
         run: |
-          aws codebuild start-build \
+          BUILD_ID=$(aws codebuild start-build \
             --project-name dots-sandbox \
-            --query 'build.{id:id,status:buildStatus}' \
-            --output json
+            --query 'build.id' \
+            --output text)
+
+          echo "Build ID: $BUILD_ID"
+          echo "build_id=$BUILD_ID" >> "$GITHUB_OUTPUT"
+
+      - name: Wait for CodeBuild
+        env:
+          BUILD_ID: ${{ steps.codebuild.outputs.build_id }}
+        run: |
+          while true; do
+            STATUS=$(aws codebuild batch-get-builds \
+              --ids "$BUILD_ID" \
+              --query 'builds[0].buildStatus' \
+              --output text)
+
+            echo "Build status: $STATUS"
+
+            case "$STATUS" in
+              SUCCEEDED)
+                exit 0
+                ;;
+              IN_PROGRESS)
+                sleep 3
+                ;;
+              *)
+                exit 1
+                ;;
+            esac
+          done
